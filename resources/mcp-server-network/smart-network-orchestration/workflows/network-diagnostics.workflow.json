@@ -1,0 +1,40 @@
+{
+  "name": "network-diagnostics",
+  "description": "Automated network health check: load topology, run diagnostics, store results, generate a plain-language health report.",
+  "inputs": {
+    "topology_file": {
+      "type": "string",
+      "description": "Absolute path to the topology YAML file to analyze (e.g. /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/topology/lab-007-inter-vlan.yaml)"
+    },
+    "target_hosts": {
+      "type": "string",
+      "description": "Comma-separated list of hostnames or IP addresses to check (e.g. 192.168.10.1,192.168.20.1)"
+    }
+  },
+  "steps": [
+    {
+      "type": "agent",
+      "id": "load-topology",
+      "agent": "wf-coder",
+      "prompt": "Read the topology YAML file at {{topology_file}}. Parse it and write a Markdown summary of all devices, subnets, and VLANs to /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/topology-summary.md. The summary must include: a device table (name, type, model, interface IPs), a subnet table (CIDR, VLAN, gateway), and a VLAN table (ID, name, assigned ports). Create the file if it does not exist."
+    },
+    {
+      "type": "agent",
+      "id": "run-diagnostics",
+      "agent": "wf-coder",
+      "prompt": "Read /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/topology-summary.md for context. Then run diagnostic checks for each host in the comma-separated list: {{target_hosts}}. For each host: (1) run `ping -c 5 <host>` and capture packet loss and average RTT; (2) run `traceroute -m 15 <host>` and capture the hop count and any timeouts. If a host is not reachable via ICMP, record it as unreachable. Write all raw results in Markdown to /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/diagnostics-raw.md. Include the timestamp and the exact command output for each host. Create the file if it does not exist."
+    },
+    {
+      "type": "agent",
+      "id": "store-results",
+      "agent": "wf-coder",
+      "prompt": "Read /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/diagnostics-raw.md. Parse the diagnostic results and write a JSON summary to /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/diagnostics-state.json. The JSON must follow this schema: { \"timestamp\": \"ISO-8601\", \"topology_file\": \"<path>\", \"hosts\": [ { \"host\": \"<ip-or-hostname>\", \"status\": \"healthy|degraded|unreachable\", \"packet_loss_pct\": <number>, \"avg_rtt_ms\": <number|null>, \"hop_count\": <number|null>, \"threshold_breaches\": [\"<string>\"] } ] }. Mark a host as 'degraded' if packet_loss_pct > 10 or avg_rtt_ms > 100; mark it 'unreachable' if ping returned 100% packet loss. Create the file if it does not exist."
+    },
+    {
+      "type": "agent",
+      "id": "generate-report",
+      "agent": "wf-coder",
+      "prompt": "Read /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/diagnostics-raw.md and /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/diagnostics-state.json. Write a plain-language network health report to /home/hakara/Documents/ccna/resources/mcp-server-network/smart-network-orchestration/workflows/.agents/health-report.md. The report must include: (1) an executive summary (one paragraph — overall health, number of healthy/degraded/unreachable hosts); (2) a per-host table with status, packet loss %, average RTT, and hop count; (3) a findings section listing every threshold breach with a plain-language explanation and a recommended action; (4) a next-steps section with specific Cisco IOS commands or topology changes that could address each finding. Reference the relevant CCNA lab files from /home/hakara/Downloads/CCNA Lab Series Course Files/ where applicable. Create the file if it does not exist."
+    }
+  ]
+}

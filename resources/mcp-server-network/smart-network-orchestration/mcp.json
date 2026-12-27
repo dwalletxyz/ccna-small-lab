@@ -1,0 +1,38 @@
+{
+  "mcpServers": {
+    "globalping": {
+      "command": "uvx",
+      "args": ["mcp-server-globalping"],
+      "description": "Network diagnostics: ping, traceroute, MTR, DNS via Globalping probe network"
+    },
+    "grafana": {
+      "command": "uvx",
+      "args": ["mcp-grafana"],
+      "env": {
+        "GRAFANA_URL": "http://localhost:3000",
+        "GRAFANA_API_KEY": "<your-grafana-api-key>"
+      },
+      "description": "Observability: query dashboards, alerts, and metrics from Grafana"
+    },
+    "filesystem": {
+      "command": "uvx",
+      "args": ["mcp-server-filesystem", "/home/hakara/Documents/ccna"],
+      "description": "Local filesystem access: topology YAML files, Packet Tracer lab configs"
+    },
+    "git": {
+      "command": "uvx",
+      "args": ["mcp-server-git", "--repository", "/home/hakara/Documents/ccna"],
+      "description": "Git: version-control Cisco IOS configs and track network changes"
+    },
+    "memory": {
+      "command": "uvx",
+      "args": ["mcp-server-memory"],
+      "description": "Persistent memory: retain network topology state, device inventory, known issues across sessions"
+    },
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "description": "HTTP fetch: pull Cisco documentation, RFCs, and vendor API responses"
+    }
+  }
+}
