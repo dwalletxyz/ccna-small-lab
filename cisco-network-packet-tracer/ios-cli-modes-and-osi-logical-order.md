@@ -19,7 +19,7 @@ This file is the renamed and completed version of the old `more.md` scratch file
 ```
 How this file aligns with your other notes
 ──────────────────────────────────────────
-basic-device-secutiy-day4.md      → the first five security commands you ran in config mode
+basic-device-security-day4.md      → the first five security commands you ran in config mode
 advanced_basic_device_security.md → the deep hardening guide that follows Day 4
 resources/osi-layer.md            → what CCNA expects per layer (coverage table);
                                     this file supplies the layer-by-layer ORDER and commands
@@ -511,7 +511,7 @@ Step 3  Layers 4–7 of Part 2 (this file)
         Add port-number filtering (extended ACLs), SSH sessions, and a server running
         DHCP/DNS/HTTP/NTP. Verify each with the section's commands, bottom-up.
 
-Step 4  basic-device-secutiy-day4.md
+Step 4  basic-device-security-day4.md
         Your first security sequence, now understood as commands inside (config)# and
         verified from #: conf t, hostname, enable password, sh run / do sh run,
         service password-encryption.

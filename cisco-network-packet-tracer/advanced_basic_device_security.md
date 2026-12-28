@@ -1,15 +1,42 @@
 # Advanced Basic Device Security — Complete Study Guide (Logical Order)
 
+# Recommend these rules
+- R1> = Basic mode.
+- R1# = Administrative mode.
+- R1(config)# = Configuration mode.
+
+## CLI Mode Levels (R1> / R1# / R1(config)#)
+
+| Prompt | Mode name | How you enter it | Example commands |
+|---|---|---|---|
+| `R1>` | User EXEC (Basic) | Console / Telnet / SSH login | `ping`, `traceroute`, `show version`, `enable`, `exit` |
+| `R1#` | Privileged EXEC (Administrative) | `enable` from `R1>` | `show running-config`, `show startup-config`, `show ip interface brief`, `show vlan`, `show ip route`, `copy running-config startup-config`, `erase startup-config`, `reload`, `debug`, `configure terminal` (enters config), `disable` (returns to `R1>`) |
+| `R1(config)#` | Global Configuration | `configure terminal` from `R1#` | `hostname`, `enable secret`, `service password-encryption`, `banner motd`, `username ... secret`, `ip routing`, `crypto key generate rsa`, `ip ssh version 2`, `interface ...`, `line console 0`, `line vty 0 15`, `vlan 10`, `router ...`; use `exit`/`end` to leave; use `do show ...` to run show commands from here |
+| `R1(config-if)#` | Interface Configuration | `interface fa0/1` from `R1(config)#` | `ip address`, `no shutdown`, `description`, `speed`, `duplex`, `switchport port-security ...` |
+| `R1(config-line)#` | Line Configuration | `line console 0` / `line vty 0 15` from `R1(config)#` | `password`, `login`, `exec-timeout`, `logging synchronous`, `transport input ssh` |
+| `R1(config-vlan)#` | VLAN Configuration | `vlan 10` from `R1(config)#` | `name <NAME>` |
+| `R1(config-router)#` | Router Configuration | `router ospf 1` from `R1(config)#` | `network`, `router-id` |
+
+> Navigation: `exit` goes back one level; `end` or Ctrl+Z jumps directly to `R1#`; `do show ...` runs EXEC commands from any config mode.
+
+One important CCNA lesson:
+
+Before typing a command, always ask yourself:
+1. What mode am I currently in?
+2. Is this command valid in that mode?
+3. Does the command require additional arguments?
+
 ## Where This File Sits in Your Study Path
 
-This file is the direct continuation of `basic-device-secutiy-day4.md`. Day 4 taught you the first five moves of device security, in this order:
+This file is the direct continuation of `basic-device-security-day4.md`. Day 4 taught you the first five moves of device security, in this order:
 
 ```
-configure terminal / conf t      → enter global config
-hostname R1                      → name the device (identity before anything else)
-enable password CCNA             → protect privileged EXEC
-show running-config / sh run     → verify (and SEE the password in clear text)
-service password-encryption      → mask passwords in the config
+R1# configure terminal / conf t      → enter global config (typed at R1#, lands in R1(config)#)
+R1(config)# hostname R1              → name the device (identity before anything else)
+R1(config)# enable password CCNA     → protect privileged EXEC
+R1# show running-config / sh run     → verify (and SEE the password in clear text)
+R1(config)# do sh run                → same verification, run from inside R1(config)#
+R1(config)# service password-encryption  → mask passwords in the config
 ```
 
 Everything above stays your baseline. This file builds on it with the topics that naturally follow:
@@ -30,7 +57,7 @@ Style note: this guide follows the pattern of `kali-logical-order/Metasploit-log
 ```
 How this file aligns with your other guides
 ────────────────────────────────────────────
-basic-device-secutiy-day4.md   → the five baseline commands this file assumes
+basic-device-security-day4.md   → the five baseline commands this file assumes
 loftsallLayers.md              → L2 vs L3 intuition: port security / DAI / snooping are L2;
                                  AAA, SSH, NTP are L7 control-plane services
 network_security_engineer.md  → defense-in-depth model this checklist implements
@@ -53,11 +80,11 @@ kali-logical-order/*.md        → the attacker side: why each hardening item ex
 ## Section 1A — The Mode Ladder (recap, then go deeper)
 
 ```
-Router>          user EXEC        → level 1: ping, show version — nothing destructive
-Router> enable
-Router#          privileged EXEC  → level 15: config, reload, debug — everything
-Router# configure terminal
-Router(config)#  global config    → still level 15, but config mode
+R1>          user EXEC        → level 1: ping, show version — nothing destructive
+R1> enable
+R1#          privileged EXEC  → level 15: config, reload, debug — everything
+R1# configure terminal
+R1(config)#  global config    → still level 15, but config mode
 ```
 
 Day 4 protected the jump from `>` to `#` with `enable password`. The problem you saw yourself in `show running-config` is that the password sits in the config in reversible form.
@@ -79,15 +106,15 @@ Only three levels exist out of the box (0, 1, 15); everything in between (2–14
 The classic helpdesk case: a support user who may reset interfaces but never see or change configs.
 
 ```
-conf t
- privilege exec level 5 show ip interface brief
- privilege exec level 5 show interfaces status
- privilege exec level 5 clear counters
- privilege configure level 5 interface
- enable secret level 5 Helpdesk5!Pass
+R1# conf t
+R1(config)# privilege exec level 5 show ip interface brief
+R1(config)# privilege exec level 5 show interfaces status
+R1(config)# privilege exec level 5 clear counters
+R1(config)# privilege configure level 5 interface
+R1(config)# enable secret level 5 Helpdesk5!Pass
 ```
 
-Then the helpdesk user logs in and types `enable 5` with that secret — they land in a level-5 EXEC where exactly those commands exist and nothing else.
+Then the helpdesk user logs in and types `enable 5` (at `R1>`) with that secret — they land in a level-5 EXEC where exactly those commands exist and nothing else.
 
 Rules that make the behavior predictable:
 - A user at level N can run every command mapped to level N **and below**.
@@ -97,14 +124,14 @@ Rules that make the behavior predictable:
 ## Section 1D — `enable password` vs `enable secret` (the Day 4 upgrade)
 
 ```
-conf t
- enable password CCNA          ! Day 4: weak, reversible
- no enable password            ! remove it
- enable secret Cl@ss-St0p!2    ! MD5-type hash stored instead of clear text
+R1# conf t
+R1(config)# enable password CCNA          ! Day 4: weak, reversible
+R1(config)# no enable password            ! remove it
+R1(config)# enable secret Cl@ss-St0p!2    ! MD5-type hash stored instead of clear text
 ```
 
 ```
-Router# show run | include enable
+R1# show run | include enable
  enable secret 5 $1$mERr$hx5rVt7rPNoS4wqb/xK251.     ← hashed, not readable
 ```
 
@@ -129,16 +156,16 @@ Without AAA you get authentication only (line/console passwords) and no per-user
 Local AAA keeps everything on the box: usernames live in the running config, authorization and accounting are checked locally. Scale limit is obvious (per-device databases), but it is the right CCNA-level and Packet-Tracer-reachable design, and it forces the good habit of per-user credentials.
 
 ```
-conf t
- aaa new-model
- username admin15 privilege 15 secret Str0ngAdm!n
- username helpdesk privilege 5 secret Helpdesk5!Pass
+R1# conf t
+R1(config)# aaa new-model
+R1(config)# username admin15 privilege 15 secret Str0ngAdm!n
+R1(config)# username helpdesk privilege 5 secret Helpdesk5!Pass
 ```
 
 From this moment, line passwords (`password ... ` + `login`) stop working on lines where AAA applies — that is expected, and it is why the user database must exist **before** `aaa new-model` (Part 9, Step 2 ordering). Verify who exists:
 
 ```
-show run | include username
+R1# show run | include username
 ```
 
 ## Section 2C — TACACS+ vs RADIUS (the comparison to memorize)
@@ -160,17 +187,19 @@ Memory hook: **TACACS+ = Terminal/device administration, TCP, Totally encrypted.
 On real IOS with an AAA server (ISE, Cisco Secure ACS, FreeRADIUS, tac_plus), the pattern is:
 
 ```
-conf t
- aaa new-model
- tacacs server TAC-SRV
-  address ipv4 10.0.0.100
-  key TACsharedKey
- radius server RAD-SRV
-  address ipv4 10.0.0.101 auth-port 1812 acct-port 1813
-  key RADsharedKey
- aaa authentication login default group tacacs+ local
- aaa authorization exec default group tacacs+ local if-authenticated
- aaa accounting exec default start-stop group tacacs+
+R1# conf t
+R1(config)# aaa new-model
+R1(config)# tacacs server TAC-SRV
+! Mode: config sub-mode entered from R1(config)#
+!  address ipv4 10.0.0.100
+!  key TACsharedKey
+R1(config)# radius server RAD-SRV
+! Mode: config sub-mode entered from R1(config)#
+!  address ipv4 10.0.0.101 auth-port 1812 acct-port 1813
+!  key RADsharedKey
+R1(config)# aaa authentication login default group tacacs+ local
+R1(config)# aaa authorization exec default group tacacs+ local if-authenticated
+R1(config)# aaa accounting exec default start-stop group tacacs+
 ```
 
 Note `group tacacs+ local`: the trailing `local` is the fallback method so you can still log in when the AAA server is unreachable — omitting a fallback is how devices get locked out of their own management.
@@ -184,25 +213,27 @@ Note `group tacacs+ local`: the trailing `local` is the fallback method so you c
 Privilege levels gate *commands*; **views** gate *what the parser will even parse* per admin role. Role-based access control at the CLI: a view has its own secret, its own visible commands, and commands not included simply do not exist inside that view.
 
 ```
-conf t
- parser view HELPDESK
-  secret HelpdeskView!Pass
-  commands exec include show ip interface brief
-  commands exec include ping
-  commands exec include traceroute
-  commands configure include interface
- parser view NOC-MONITOR
-  secret NocView!Pass
-  commands exec include show interfaces status
-  commands exec include show ip route
+R1# conf t
+R1(config)# parser view HELPDESK
+! Mode: parser-view sub-mode entered from R1(config)#
+!  secret HelpdeskView!Pass
+!  commands exec include show ip interface brief
+!  commands exec include ping
+!  commands exec include traceroute
+!  commands configure include interface
+R1(config)# parser view NOC-MONITOR
+! Mode: parser-view sub-mode entered from R1(config)#
+!  secret NocView!Pass
+!  commands exec include show interfaces status
+!  commands exec include show ip route
 ```
 
 Entering the view from privileged EXEC:
 
 ```
-Router# enable view HELPDESK
+R1# enable view HELPDESK
 Password: ...
-Router# ?              ← only the commands the view granted are listed
+R1# ?              ← only the commands the view granted are listed
 ```
 
 A root view (`enable view` with the level-15 secret) is the door to configuring views at all. Use views when "which commands" differs per team (NOC sees status, helpdesk resets ports, admins see everything); use privilege levels when a simple ladder suffices. Views are the finer-grained tool — the RBAC answer on the exam.
@@ -218,11 +249,11 @@ Day 4 ended at passwords and encryption of them; remote access is the next surfa
 ## Section 4A — Generate the Keys (hostname and domain come first)
 
 ```
-conf t
- hostname R1                        ! already done Day 4 — key files are named after it
- ip domain-name lab.local           ! RSA keys derive their name from host + domain
- crypto key generate rsa modulus 2048
- ip ssh version 2
+R1# conf t
+R1(config)# hostname R1                        ! already done Day 4 — key files are named after it
+R1(config)# ip domain-name lab.local           ! RSA keys derive their name from host + domain
+R1(config)# crypto key generate rsa modulus 2048
+R1(config)# ip ssh version 2
 ```
 
 Order matters: `crypto key generate rsa` refuses to run without a hostname **and** a domain name, because the key is named `R1.lab.local`. The modulus is the key size in bits — 2048 minimum; larger is slower to generate but stronger. On older syntax you may see `crypto key generate rsa general-keys modulus 2048`; both create the keypair SSH uses.
@@ -230,26 +261,27 @@ Order matters: `crypto key generate rsa` refuses to run without a hostname **and
 ## Section 4B — The Local User and vty Lines
 
 ```
-conf t
- username admin15 privilege 15 secret Str0ngAdm!n
- line vty 0 4
-  transport input ssh        ! telnet OFF — no clear-text management, ever
-  login local                ! authenticate against the local username database
+R1# conf t
+R1(config)# username admin15 privilege 15 secret Str0ngAdm!n
+R1(config)# line vty 0 4
+R1(config-line)#  transport input ssh        ! telnet OFF — no clear-text management, ever
+R1(config-line)#  login local                ! authenticate against the local username database
 ```
 
-`transport input ssh` alone is the single highest-value line: it removes Telnet from the listening set. `transport input none` on vty lines you do not use at all.
+`transport input ssh` alone is the single highest-value line: it removes Telnet from the listening set. `transport input none` (also at `R1(config-line)#`) on vty lines you do not use at all.
 
 ## Section 4C — Restrict Management by Source (ACL on the vty)
 
 Only the management workstation may even reach the vty lines:
 
 ```
-conf t
- ip access-list standard MGMT-HOSTS
-  permit host 172.16.0.252        ! the lab laptop from exam.md
-  deny any
- line vty 0 4
-  access-class MGMT-HOSTS in
+R1# conf t
+R1(config)# ip access-list standard MGMT-HOSTS
+! Mode: named-ACL sub-mode entered from R1(config)#
+!  permit host 172.16.0.252        ! the lab laptop from exam.md
+!  deny any
+R1(config)# line vty 0 4
+R1(config-line)#  access-class MGMT-HOSTS in
 ```
 
 `access-class` filters the *telnet/SSH sessions themselves* — it costs nothing in forwarding performance because it never touches the data plane.
@@ -257,17 +289,17 @@ conf t
 ## Section 4D — Kill Idle Sessions and Verify
 
 ```
-conf t
- line vty 0 4
-  exec-timeout 5 0          ! 5 minutes, 0 seconds — then the session closes
-  logging synchronous        ! console messages don't split your typed commands
+R1# conf t
+R1(config)# line vty 0 4
+R1(config-line)#  exec-timeout 5 0          ! 5 minutes, 0 seconds — then the session closes
+R1(config-line)#  logging synchronous        ! console messages don't split your typed commands
 ```
 
 ```
-Router# show ip ssh               ! SSH version enabled, timeouts, retries
-Router# show ssh                  ! active SSH sessions — who is on right now
-Router# ip ssh time-out 60        ! (config) 60s SSH negotiation timeout
-Router# ip ssh authentication-retries 2
+R1# show ip ssh               ! SSH version enabled, timeouts, retries
+R1# show ssh                  ! active SSH sessions — who is on right now
+R1(config)# ip ssh time-out 60              ! 60s SSH negotiation timeout
+R1(config)# ip ssh authentication-retries 2
 ```
 
 Failure discipline: `crypto key generate rsa` errors mean hostname/domain missing; "connection refused/timeout" from the client means `transport input`, the access-class, or reachability (Layer 3 first — the same order as `loftsallLayers.md` troubleshooting).
