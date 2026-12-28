@@ -5,6 +5,20 @@
 - R1# = Administrative mode.
 - R1(config)# = Configuration mode.
 
+## CLI Mode Levels (R1> / R1# / R1(config)#)
+
+| Prompt | Mode name | How you enter it | Example commands |
+|---|---|---|---|
+| `R1>` | User EXEC (Basic) | Console / Telnet / SSH login | `ping`, `traceroute`, `show version`, `enable`, `exit` |
+| `R1#` | Privileged EXEC (Administrative) | `enable` from `R1>` | `show running-config`, `show startup-config`, `show ip interface brief`, `show vlan`, `show ip route`, `copy running-config startup-config`, `erase startup-config`, `reload`, `debug`, `configure terminal` (enters config), `disable` (returns to `R1>`) |
+| `R1(config)#` | Global Configuration | `configure terminal` from `R1#` | `hostname`, `enable secret`, `service password-encryption`, `banner motd`, `username ... secret`, `ip routing`, `crypto key generate rsa`, `ip ssh version 2`, `interface ...`, `line console 0`, `line vty 0 15`, `vlan 10`, `router ...`; use `exit`/`end` to leave; use `do show ...` to run show commands from here |
+| `R1(config-if)#` | Interface Configuration | `interface fa0/1` from `R1(config)#` | `ip address`, `no shutdown`, `description`, `speed`, `duplex`, `switchport port-security ...` |
+| `R1(config-line)#` | Line Configuration | `line console 0` / `line vty 0 15` from `R1(config)#` | `password`, `login`, `exec-timeout`, `logging synchronous`, `transport input ssh` |
+| `R1(config-vlan)#` | VLAN Configuration | `vlan 10` from `R1(config)#` | `name <NAME>` |
+| `R1(config-router)#` | Router Configuration | `router ospf 1` from `R1(config)#` | `network`, `router-id` |
+
+> Navigation: `exit` goes back one level; `end` or Ctrl+Z jumps directly to `R1#`; `do show ...` runs EXEC commands from any config mode.
+
 One important CCNA lesson:
 
 Before typing a command, always ask yourself:
@@ -96,16 +110,16 @@ R1(config-if)# no shutdown
 
 The three main modes are the ladder; these are the rooms you enter from configuration mode. IOS has more modes than three — these are the ones to master for CCNA.
 
-| Mode | Prompt | Command to enter |
-|---|---|---|
-| Interface Configuration | `R1(config-if)#` | `interface g0/0` |
-| Line Configuration | `R1(config-line)#` | `line console 0` |
-| VTY Configuration | `R1(config-line)#` | `line vty 0 4` |
-| Router Configuration | `R1(config-router)#` | `router ospf 1` |
-| VLAN Configuration | `Switch(config-vlan)#` | `vlan 10` |
-| DHCP Pool Configuration | `R1(dhcp-config)#` | `ip dhcp pool LAN` |
-| Access-list Configuration | `R1(config-ext-nacl)#` | `ip access-list extended ACL1` |
-| Subinterface Configuration | `R1(config-subif)#` | `interface g0/0.10` |
+| Mode | Prompt | Command to enter | Example commands in this mode |
+|---|---|---|---|
+| Interface Configuration | `R1(config-if)#` | `interface g0/0` | `ip address`, `no shutdown`, `description`, `speed`, `duplex`, `switchport port-security ...` |
+| Line Configuration | `R1(config-line)#` | `line console 0` | `password`, `login`, `exec-timeout`, `logging synchronous`, `transport input ssh` |
+| VTY Configuration | `R1(config-line)#` | `line vty 0 4` | `password`, `login local`, `exec-timeout`, `transport input ssh`, `access-class` |
+| Router Configuration | `R1(config-router)#` | `router ospf 1` | `network`, `router-id` |
+| VLAN Configuration | `Switch(config-vlan)#` | `vlan 10` | `name <NAME>` |
+| DHCP Pool Configuration | `R1(dhcp-config)#` | `ip dhcp pool LAN` | `network`, `default-router`, `dns-server` |
+| Access-list Configuration | `R1(config-ext-nacl)#` | `ip access-list extended ACL1` | `permit tcp ...`, `permit udp ...`, `deny ip any any` |
+| Subinterface Configuration | `R1(config-subif)#` | `interface g0/0.10` | `encapsulation dot1Q`, `ip address` |
 
 *Note: available modes and exact prompts depend on the IOS device and software version.*
 
@@ -333,9 +347,10 @@ R1(config-router)# network 192.168.1.0 0.0.0.255 area 0
 The two commands that end most lab arguments:
 
 ```
-show ip interface brief   ! answers: does this device even HAVE an address and a live interface?
-show ip route             ! answers: does it KNOW a route to where the packet is going?
+R1# show ip interface brief   ! answers: does this device even HAVE an address and a live interface?
+R1# show ip route             ! answers: does it KNOW a route to where the packet is going?
 ```
+! Both can also be run as `do show ...` from R1(config)# or any sub-mode.
 
 Filtering also lives here: standard ACLs match source IP only, so they are Layer 3 tools (extended ACLs also read Layer 4 — see the next layer).
 
@@ -443,13 +458,13 @@ In Packet Tracer, the Servers palette (DHCP, DNS, HTTP, NTP, syslog) is your Lay
 
 ```
 0. Learn the CLI ladder (Part 1)          → you cannot configure any layer without modes
-1. Layer 1 — cable it, power it:          show interfaces → up/up, no shutdown
-2. Layer 2 — switch it:                   show mac address-table, VLANs, trunks
-3. Layer 3 — address and route it:        show ip interface brief → show ip route → ping
-4. Layer 4 — open the right door:         ports, TCP vs UDP, extended ACLs
-5. Layer 5 — hold the conversation:       show ssh / show users, exec-timeout
-6. Layer 6 — make it unreadable:          SSHv2 instead of Telnet
-7. Layer 7 — run the service:             DHCP pool, DNS, NTP, syslog, HTTP
+1. Layer 1 — cable it, power it:          R1# show interfaces → up/up; R1(config-if)# no shutdown
+2. Layer 2 — switch it:                   Switch# show mac address-table, show vlan brief, show interfaces trunk
+3. Layer 3 — address and route it:        R1# show ip interface brief → R1# show ip route → R1# ping
+4. Layer 4 — open the right door:         ports, TCP vs UDP; R1(config)# ip access-list extended; R1(config-ext-nacl)# permit/deny
+5. Layer 5 — hold the conversation:       R1# show ssh / R1# show users; R1(config-line)# exec-timeout
+6. Layer 6 — make it unreadable:          R1(config)# ip ssh version 2 (SSHv2 instead of Telnet)
+7. Layer 7 — run the service:             R1(config)# ip dhcp pool / dns / ntp; R1(dhcp-config)# network; R1# show clock
 8. Secure the whole stack:                Day 4 → advanced_basic_device_security.md
 ```
 
@@ -513,8 +528,7 @@ Step 3  Layers 4–7 of Part 2 (this file)
 
 Step 4  basic-device-security-day4.md
         Your first security sequence, now understood as commands inside (config)# and
-        verified from #: conf t, hostname, enable password, sh run / do sh run,
-        service password-encryption.
+        verified from #: `conf t` (at `R1#`), `hostname` / `enable password` / `service password-encryption` (at `R1(config)#`), `sh run` (at `R1#`), `do sh run` (from `R1(config)#`).
 
 Step 5  advanced_basic_device_security.md
         The full hardening order: enable secret → AAA → SSH/vty → port security →
@@ -538,40 +552,41 @@ Every note you own maps to exactly one row of that path — nothing is orphaned,
 
 ```
 -- Mode ladder --
-enable                       ! >  →  #
-disable                      ! #  →  >
-configure terminal / conf t  ! #  →  (config)#
-exit                         ! one level back
-end  /  Ctrl+Z               ! any depth →  #
-do <show-command>            ! run an EXEC command from config mode
-?                            ! mode-aware help; also completes arguments
-<Tab>                        ! complete a unique prefix
+enable                       ! R1>  → R1# (typed at R1>)
+disable                      ! R1#  → R1> (typed at R1#)
+configure terminal / conf t  ! R1#  → R1(config)# (typed at R1#)
+exit                         ! one level back (typed wherever you are)
+end  /  Ctrl+Z               ! any depth → R1# (typed wherever you are)
+do <show-command>            ! run an EXEC command from R1(config)# or any sub-mode
+?                            ! mode-aware help; also completes arguments (any mode)
+<Tab>                        ! complete a unique prefix (any mode)
 
--- Sub-mode entry (from config mode) --
-interface g0/0               ! (config-if)#
-interface g0/0.10            ! (config-subif)#
-line console 0 / line vty 0 4! (config-line)#
-router ospf 1                ! (config-router)#
-vlan 10                      ! (config-vlan)#
-ip dhcp pool LAN             ! (dhcp-config)#
-ip access-list extended NAME ! (config-ext-nacl)#
+-- Sub-mode entry (from R1(config)#) --
+interface g0/0               ! → R1(config-if)#
+interface g0/0.10            ! → R1(config-subif)#
+line console 0 / line vty 0 4! → R1(config-line)#
+router ospf 1                ! → R1(config-router)#
+vlan 10                      ! → R1(config-vlan)#
+ip dhcp pool LAN             ! → R1(dhcp-config)#
+ip access-list extended NAME ! → R1(config-ext-nacl)#
 
 -- Layer verification (bottom-up) --
-show interfaces                    ! L1
-show interfaces status             ! L1 (switch)
-show mac address-table             ! L2
-show vlan brief                    ! L2
-show interfaces trunk              ! L2
-show cdp neighbors                 ! L2 discovery
-show ip interface brief            ! L3
-show ip route                      ! L3
-ping / traceroute                  ! L3 (ICMP)
-show access-lists                  ! L3/L4
-telnet <ip> <port>                 ! L4 probe
-show ssh / show users              ! L5
-ip ssh version 2 / transport input ssh ! L6
-show ip dhcp binding               ! L7
-show ntp associations / show clock ! L7
+R1# show interfaces                    ! L1
+Switch# show interfaces status         ! L1 (switch)
+Switch# show mac address-table         ! L2
+Switch# show vlan brief                ! L2
+Switch# show interfaces trunk          ! L2
+Switch# show cdp neighbors             ! L2 discovery
+R1# show ip interface brief            ! L3
+R1# show ip route                      ! L3
+R1# ping / R1> traceroute              ! L3 (ICMP); also valid at R1>
+R1# show access-lists                  ! L3/L4
+R1# telnet <ip> <port>                 ! L4 probe (run at R1#)
+R1# show ssh / R1# show users          ! L5
+R1(config)# ip ssh version 2           ! L6 → R1(config)#
+R1(config-line)# transport input ssh   ! L6 → R1(config-line)#
+R1# show ip dhcp binding               ! L7
+R1# show ntp associations / R1# show clock  ! L7
 ```
 
 ---

@@ -315,19 +315,20 @@ Day 4 introduced port security as a concept; production use needs sticky learnin
 Port security applies to **access** ports (and to trunk ports only in limited, real-IOS ways). Never configure port security on a port still in dynamic mode — set its role before anything:
 
 ```
-conf t
- interface fa0/1
-  switchport mode access
-  switchport access vlan 10
+Switch# conf t
+Switch(config)# interface fa0/1
+Switch(config-if)#  switchport mode access
+Switch(config-if)#  switchport access vlan 10
 ```
 
 Then — and only then — security the port:
 
 ```
-  switchport port-security                    ! enables the feature
-  switchport port-security maximum 2          ! max MACs allowed (default is 1)
-  switchport port-security mac-address sticky ! learn and KEEP the source MACs
-  switchport port-security violation shutdown
+! Mode: Switch(config-if)#, continuing the interface fa0/1 context
+Switch(config-if)#  switchport port-security                    ! enables the feature
+Switch(config-if)#  switchport port-security maximum 2          ! max MACs allowed (default is 1)
+Switch(config-if)#  switchport port-security mac-address sticky ! learn and KEEP the source MACs
+Switch(config-if)#  switchport port-security violation shutdown
 ```
 
 ## Section 5B — Sticky MAC vs Static vs Dynamic
@@ -355,27 +356,27 @@ The exam-favored distinctions: only `restrict` and `shutdown` notify (trap/syslo
 A `shutdown`-violated port stays down until a human (or a timer) intervenes:
 
 ```
-conf t
- errdisable recovery cause psecure-violation
- errdisable recovery interval 300      ! auto-recover after 5 minutes
+Switch# conf t
+Switch(config)# errdisable recovery cause psecure-violation
+Switch(config)# errdisable recovery interval 300      ! auto-recover after 5 minutes
 ```
 
 Manual recovery, in the right order — the sequence everyone gets wrong:
 
 ```
-conf t
- interface fa0/1
-  shutdown
-  no shutdown                        ! clears err-disable only after a full down/up
-  clear port-security sticky interface fa0/1   ! (optional) purge learned sticky MACs
+Switch# conf t
+Switch(config)# interface fa0/1
+Switch(config-if)#  shutdown
+Switch(config-if)#  no shutdown                        ! clears err-disable only after a full down/up
+Switch# clear port-security sticky interface fa0/1   ! (optional) purge learned sticky MACs
 ```
 
 Verify before and after:
 
 ```
-show port-security interface fa0/1
-show port-security
-show interfaces status | include err-disabled
+Switch# show port-security interface fa0/1
+Switch# show port-security
+Switch# show interfaces status | include err-disabled
 ```
 
 > **Packet Tracer realism:** basic port security, sticky MAC, violation modes, and `show port-security` all work. `errdisable recovery` and some `maximum`/sticky variants vary by PT version — if a command is rejected there, that is PT's gap, not your syntax.
@@ -389,29 +390,29 @@ Every listening service and every `up/up` unused port is attack surface. The har
 ## Section 6A — Turn Off What You Don't Use
 
 ```
-conf t
- no ip http server                     ! legacy web UI on TCP 80 — off unless managed deliberately
- no ip http secure-server               ! HTTPS device UI — same rule
- no ip domain-lookup                    ! typos at the console stop broadcasting DNS queries
- no service tcp-small-servers           ! classic echo/discard chargen services
- no service udp-small-servers
- no cdp run                             ! or, selectively: no cdp enable on the interface
- no lldp run                            ! same choice for the IEEE flavor
- no service config                      ! stop hunting for a config TFTP server at boot
- service password-encryption           ! Day 4 line — keep it, know it's Type 7 cosmetic
+R1# conf t
+R1(config)# no ip http server                     ! legacy web UI on TCP 80 — off unless managed deliberately
+R1(config)# no ip http secure-server               ! HTTPS device UI — same rule
+R1(config)# no ip domain-lookup                    ! typos at the console stop broadcasting DNS queries
+R1(config)# no service tcp-small-servers           ! classic echo/discard chargen services
+R1(config)# no service udp-small-servers
+R1(config)# no cdp run                             ! or, selectively: no cdp enable on the interface
+R1(config)# no lldp run                            ! same choice for the IEEE flavor
+R1(config)# no service config                      ! stop hunting for a config TFTP server at boot
+R1(config)# service password-encryption           ! Day 4 line — keep it, know it's Type 7 cosmetic
 ```
 
-CDP/LLDP are useful to your own troubleshooting and *leakful* to an attacker plugged into an access port (device model, IOS version, native VLAN). Practical pattern: keep `cdp run` globally, disable it on ports facing untrusted hosts with `no cdp enable` inside the interface.
+CDP/LLDP are useful to your own troubleshooting and *leakful* to an attacker plugged into an access port (device model, IOS version, native VLAN). Practical pattern: keep `cdp run` globally, disable it on ports facing untrusted hosts with `no cdp enable` (at `Switch(config-if)#`) inside the interface.
 
 ## Section 6B — Unused Interfaces
 
 ```
-conf t
- interface fa0/24
-  shutdown
-  switchport mode access
-  switchport access vlan 999          ! parking VLAN — not just VLAN 1
-  description ### UNUSED — quarantined ###
+Switch# conf t
+Switch(config)# interface fa0/24
+Switch(config-if)#  shutdown
+Switch(config-if)#  switchport mode access
+Switch(config-if)#  switchport access vlan 999          ! parking VLAN — not just VLAN 1
+Switch(config-if)#  description ### UNUSED — quarantined ###
 ```
 
 Shut it down **and** move it out of VLAN 1: a mistakenly re-enabled port in VLAN 1 lands an attacker in your management subnet.
@@ -419,7 +420,8 @@ Shut it down **and** move it out of VLAN 1: a mistakenly re-enabled port in VLAN
 ## Section 6C — Password Encryption Caveats (closing the Day 4 loop)
 
 ```
-service password-encryption   ! Type 7 — reversible mask, useful only against shoulder surfing
+! Mode: R1(config)#
+R1(config)# service password-encryption   ! Type 7 — reversible mask, useful only against shoulder surfing
 ```
 Caveats worth stating plainly, because Day 4 presented it as "set encryption":
 - It applies only to passwords that are otherwise clear text (line passwords); it does **not** re-hash `enable secret` (already Type 5).
@@ -436,31 +438,31 @@ Caveats worth stating plainly, because Day 4 presented it as "set encryption":
 Log timestamps, session accounting, and key rotation are all meaningless without a consistent clock. Two devices disagreeing by minutes make incident reconstruction impossible — that's why NTP sits in a *device security* file.
 
 ```
-conf t
- ntp update-calendar                ! hardware clock follow, where supported
- ntp server 10.0.0.50
+R1# conf t
+R1(config)# ntp update-calendar                ! hardware clock follow, where supported
+R1(config)# ntp server 10.0.0.50
 ```
 
 Authenticated NTP (the advanced step — stop trusting whoever spoofs your NTP address):
 
 ```
-conf t
- ntp authenticate
- ntp authentication-key 1 md5 NtpSh@redKey
- ntp trusted-key 1
- ntp server 10.0.0.50 key 1
+R1# conf t
+R1(config)# ntp authenticate
+R1(config)# ntp authentication-key 1 md5 NtpSh@redKey
+R1(config)# ntp trusted-key 1
+R1(config)# ntp server 10.0.0.50 key 1
 ```
 
-Both sides share key 1's MD5 string; an attacker spoofing the server cannot sign NTP messages with it. Verify: `show ntp status`, `show ntp associations` (the `*` marks the synced peer).
+Both sides share key 1's MD5 string; an attacker spoofing the server cannot sign NTP messages with it. Verify: `show ntp status` (at `R1#`), `show ntp associations` (at `R1#`) (the `*` marks the synced peer).
 
 ## Section 7B — Syslog Basics
 
 ```
-conf t
- logging host 10.0.0.60            ! the syslog server
- logging trap informational       ! level 6 — send informational and more severe upward
- service timestamps log datetime msec localtime
- logging buffered 16384            ! keep a local ring buffer too
+R1# conf t
+R1(config)# logging host 10.0.0.60            ! the syslog server
+R1(config)# logging trap informational       ! level 6 — send informational and more severe upward
+R1(config)# service timestamps log datetime msec localtime
+R1(config)# logging buffered 16384            ! keep a local ring buffer too
 ```
 
 Severity ladder (memorize the order, highest danger to chatter):
@@ -489,21 +491,22 @@ Port security guards a port against rogue hosts. The following guard the *switch
 Rogue DHCP server = attacker hands out gateways and DNS (the `network_security_engineer.md` spoofing logic at L2). Snooping splits ports into trusted (real servers/uplinks) and untrusted (everything user-facing):
 
 ```
-conf t
- ip dhcp snooping
- ip dhcp snooping vlan 10
- interface fa0/1
-  description ### real DHCP server ###
-  ip dhcp snooping trust
- interface range fa0/5 - 24
-  ip dhcp snooping limit rate 15     ! throttle DHCP floods on untrusted ports
+Switch# conf t
+Switch(config)# ip dhcp snooping
+Switch(config)# ip dhcp snooping vlan 10
+Switch(config)# interface fa0/1
+Switch(config-if)#  description ### real DHCP server ###
+Switch(config-if)#  ip dhcp snooping trust
+Switch(config)# interface range fa0/5 - 24
+! Mode: Switch(config-if-range)# (interface-range sub-mode entered from Switch(config)#)
+!  ip dhcp snooping limit rate 15     ! throttle DHCP floods on untrusted ports
 ```
 
 The switch now builds a **binding table** — MAC, IP, VLAN, port, lease time — from the replies that passed through trusted ports. Every later protection (DAI, IP Source Guard) consults that table, which is why snooping precedes them all.
 
 ```
-show ip dhcp snooping
-show ip dhcp snooping binding
+Switch# show ip dhcp snooping
+Switch# show ip dhcp snooping binding
 ```
 
 ## Section 8B — Dynamic ARP Inspection (depends on 8A)
@@ -511,23 +514,24 @@ show ip dhcp snooping binding
 DAI validates ARP replies against the snooping binding table: a gratuitous ARP claiming "the gateway is at my MAC" fails the check and is dropped.
 
 ```
-conf t
- ip arp inspection vlan 10
- interface fa0/1
-  ip arp inspection trust            ! uplinks/server ports only
+Switch# conf t
+Switch(config)# ip arp inspection vlan 10
+Switch(config)# interface fa0/1
+Switch(config-if)#  ip arp inspection trust            ! uplinks/server ports only
 ```
 
 For static-IP hosts (no DHCP lease, so no binding entry), add an ARP ACL:
 
 ```
- arp access-list STATIC-HOSTS
-  permit ip host 172.16.0.254 mac host aabb.cc00.0100
- ip arp inspection filter STATIC-HOSTS vlan 10
+Switch(config)# arp access-list STATIC-HOSTS
+! Mode: ARP-ACL sub-mode entered from Switch(config)#
+!  permit ip host 172.16.0.254 mac host aabb.cc00.0100
+Switch(config)# ip arp inspection filter STATIC-HOSTS vlan 10
 ```
 
 ```
-show ip arp inspection interfaces
-show ip arp inspection statistics vlan 10
+Switch# show ip arp inspection interfaces
+Switch# show ip arp inspection statistics vlan 10
 ```
 
 ## Section 8C — STP Protections: PortFast, BPDU Guard, Root Guard
@@ -540,25 +544,26 @@ show ip arp inspection statistics vlan 10
 | Loop Guard / STP modes | as needed | unidirectional-link loops | broadcast storms |
 
 ```
-conf t
- interface range fa0/5 - 24
-  spanning-tree portfast
-  spanning-tree bpduguard enable
- interface gi0/1
-  spanning-tree guard root
+Switch# conf t
+Switch(config)# interface range fa0/5 - 24
+! Mode: Switch(config-if-range)# (interface-range sub-mode entered from Switch(config)#)
+!  spanning-tree portfast
+!  spanning-tree bpduguard enable
+Switch(config)# interface gi0/1
+Switch(config-if)#  spanning-tree guard root
 ```
 
-BPDU Guard reacts by err-disabling the port (the same recovery flow as Part 5D). Modern form worth knowing: `spanning-tree portfast bpduguard default` applies both globally to all host ports.
+BPDU Guard reacts by err-disabling the port (the same recovery flow as Part 5D). Modern form worth knowing: `spanning-tree portfast bpduguard default` (at `Switch(config)#`) applies both globally to all host ports.
 
 ## Section 8D — Storm Control
 
 Broadcast/multicast storms are Layer 2 DoS — traffic levels are the attack:
 
 ```
-conf t
- interface fa0/5
-  storm-control broadcast level 40.00     ! 40% of link bandwidth
-  storm-control action trap                ! or shutdown — choose one
+Switch# conf t
+Switch(config)# interface fa0/5
+Switch(config-if)#  storm-control broadcast level 40.00     ! 40% of link bandwidth
+Switch(config-if)#  storm-control action trap                ! or shutdown — choose one
 ```
 
 ## Section 8E — 802.1X Port-Based Authentication (concept)
@@ -572,13 +577,13 @@ supplicant (PC) ──EAPoL── authenticator (switch port) ──RADIUS──
 Until the supplicant authenticates, the port passes only EAPOL; after success it opens normally (optionally into a per-user VLAN). Roles to name on the exam: supplicant / authenticator / authentication server; protocol EAP over LAN between the first two; RADIUS behind the switch. This is also the enterprise answer the aircrack-ng guide reached for against evil twins — the user proves identity to the network, and the network to the user.
 
 ```
-conf t
- aaa new-model
- dot1x system-auth-control
- interface fa0/5
-  switchport mode access
-  authentication port-control auto
-  dot1x pae authenticator
+Switch# conf t
+Switch(config)# aaa new-model
+Switch(config)# dot1x system-auth-control
+Switch(config)# interface fa0/5
+Switch(config-if)#  switchport mode access
+Switch(config-if)#  authentication port-control auto
+Switch(config-if)#  dot1x pae authenticator
 ```
 
 > **Packet Tracer realism:** DHCP snooping, DAI, STP protections, and storm control are largely absent or stub-level in PT; 802.1X supplicant behavior is likewise mostly out of scope. Learn the syntax here, then build these on real switches, GNS3, or CML.
@@ -592,10 +597,10 @@ This is the section the rest of the file exists to support. Every step below sit
 ## Step 0 — Get in and establish identity
 
 ```
-enable
-configure terminal
-hostname R1
-ip domain-name lab.local
+R1> enable
+R1# configure terminal
+R1(config)# hostname R1
+R1(config)# ip domain-name lab.local
 ```
 
 **Why here:** hostname and domain name look cosmetic, but they are prerequisites for Step 3 (`crypto key generate rsa` names its keypair `hostname.domain`). Setting them now means you never backtrack.
@@ -603,12 +608,12 @@ ip domain-name lab.local
 ## Step 1 — Physically/console lock the entry you are using
 
 ```
-line console 0
- password Cons0le!Pass
- login
- exec-timeout 5 0
- logging synchronous
-exit
+R1(config)# line console 0
+R1(config-line)#  password Cons0le!Pass
+R1(config-line)#  login
+R1(config-line)#  exec-timeout 5 0
+R1(config-line)#  logging synchronous
+R1(config-line)#  exit                ! returns to R1(config)#
 ```
 
 **Why before anything remote:** this is the door you are currently standing in. If the box locks you out later (a mistyped AAA line, a lost vty), console is the only recovery path — secure it *first*, and keep it secured for exactly that reason.
@@ -616,11 +621,11 @@ exit
 ## Step 2 — Build the local user database BEFORE enabling AAA
 
 ```
-username admin15 privilege 15 secret Str0ngAdm!n
-username helpdesk privilege 5 secret Helpdesk5!Pass
-enable secret Cl@ss-St0p!2
-no enable password
-service password-encryption
+R1(config)# username admin15 privilege 15 secret Str0ngAdm!n
+R1(config)# username helpdesk privilege 5 secret Helpdesk5!Pass
+R1(config)# enable secret Cl@ss-St0p!2
+R1(config)# no enable password
+R1(config)# service password-encryption
 ```
 
 **Why before `aaa new-model`:** the instant AAA is on, line passwords stop authenticating and the box expects username/password pairs — which must already exist, or you have locked yourself out with no fallback. Hashed secrets (`secret`, never `password`) belong here too, replacing Day 4's clear-text `enable password` while keeping its `service password-encryption` line as the cosmetic layer.
@@ -628,7 +633,7 @@ service password-encryption
 ## Step 3 — Enable AAA (local method first)
 
 ```
-aaa new-model
+R1(config)# aaa new-model
 ```
 
 **Why now and not later:** every management feature you configure from here (SSH logins, 802.1X) rides on AAA. Enable it after users exist (Step 2) and before remote access (Step 4). Server-based AAA (`group tacacs+ local`, Part 2D) comes later still — local must work first as the fallback.
@@ -636,10 +641,10 @@ aaa new-model
 ## Step 4 — Generate crypto keys, then SSH, then open the vty lines — in that order
 
 ```
-crypto key generate rsa modulus 2048
-ip ssh version 2
-ip ssh time-out 60
-ip ssh authentication-retries 2
+R1(config)# crypto key generate rsa modulus 2048
+R1(config)# ip ssh version 2
+R1(config)# ip ssh time-out 60
+R1(config)# ip ssh authentication-retries 2
 ```
 
 **Why keys before vty config:** `transport input ssh` on a vty with no RSA keys simply refuses every session — including yours. The keypair is the enabling dependency, so it comes first; SSHv2 enforcement (`ip ssh version 2`) follows the keys, not the reverse.
@@ -647,14 +652,15 @@ ip ssh authentication-retries 2
 ## Step 5 — Restrict who may manage the device, then close idle sessions
 
 ```
-ip access-list standard MGMT-HOSTS
- permit host 172.16.0.252
- deny any
-line vty 0 4
- transport input ssh
- login local
- access-class MGMT-HOSTS in
- exec-timeout 5 0
+R1(config)# ip access-list standard MGMT-HOSTS
+! Mode: named-ACL sub-mode entered from R1(config)#
+!  permit host 172.16.0.252
+!  deny any
+R1(config)# line vty 0 4
+R1(config-line)#  transport input ssh
+R1(config-line)#  login local
+R1(config-line)#  access-class MGMT-HOSTS in
+R1(config-line)#  exec-timeout 5 0
 ```
 
 **Why after Step 4:** the sequence inside this step is itself dependency-ordered — protocol choice (`transport input ssh`), then identity (`login local` needs Step 2's database *and* Step 3's AAA), then source restriction (`access-class`), then hygiene (`exec-timeout`). Applying an access-class before you can SSH at all is how people lock themselves out of remote management.
@@ -662,14 +668,15 @@ line vty 0 4
 ## Step 6 — Restrict administrative reach with privilege levels / views
 
 ```
-privilege exec level 5 show ip interface brief
-privilege exec level 5 clear counters
-enable secret level 5 Helpdesk5!Pass
+R1(config)# privilege exec level 5 show ip interface brief
+R1(config)# privilege exec level 5 clear counters
+R1(config)# enable secret level 5 Helpdesk5!Pass
 ! or, finer-grained:
-parser view HELPDESK
- secret HelpdeskView!Pass
- commands exec include show ip interface brief
- commands exec include ping
+R1(config)# parser view HELPDESK
+! Mode: parser-view sub-mode entered from R1(config)#
+!  secret HelpdeskView!Pass
+!  commands exec include show ip interface brief
+!  commands exec include ping
 ```
 
 **Why after access control:** roles only matter once you know *who* can get in (Steps 3–5). Doing RBAC first wastes effort on permissions for doors that are still wide open.
@@ -677,13 +684,13 @@ parser view HELPDESK
 ## Step 7 — Decide interface roles, then apply port security
 
 ```
-interface fa0/1
- switchport mode access
- switchport access vlan 10
- switchport port-security
- switchport port-security maximum 2
- switchport port-security mac-address sticky
- switchport port-security violation shutdown
+Switch(config)# interface fa0/1
+Switch(config-if)#  switchport mode access
+Switch(config-if)#  switchport access vlan 10
+Switch(config-if)#  switchport port-security
+Switch(config-if)#  switchport port-security maximum 2
+Switch(config-if)#  switchport port-security mac-address sticky
+Switch(config-if)#  switchport port-security violation shutdown
 ```
 
 **Why role first:** port security on a port still in dynamic trunk negotiation behaves unpredictably and can secure the wrong thing. Access/trunk role is a *layer-2 identity* decision that every later L2 feature (snooping trust, DAI, BPDU Guard, PortFast) keys off — it is the L2 equivalent of Step 0's hostname.
@@ -691,18 +698,19 @@ interface fa0/1
 ## Step 8 — Layer 2 infrastructure protections, in snooping → DAI order
 
 ```
-ip dhcp snooping
-ip dhcp snooping vlan 10
-interface fa0/1
- ip dhcp snooping trust
+Switch(config)# ip dhcp snooping
+Switch(config)# ip dhcp snooping vlan 10
+Switch(config)# interface fa0/1
+Switch(config-if)#  ip dhcp snooping trust
 !
-ip arp inspection vlan 10
-interface range fa0/5 - 24
- spanning-tree portfast
- spanning-tree bpduguard enable
-interface gi0/1
- spanning-tree guard root
- storm-control broadcast level 40.00
+Switch(config)# ip arp inspection vlan 10
+Switch(config)# interface range fa0/5 - 24
+! Mode: Switch(config-if-range)# (interface-range sub-mode entered from Switch(config)#)
+!  spanning-tree portfast
+!  spanning-tree bpduguard enable
+Switch(config)# interface gi0/1
+Switch(config-if)#  spanning-tree guard root
+Switch(config-if)#  storm-control broadcast level 40.00
 ```
 
 **Why snooping strictly before DAI:** DAI validates ARP against the DHCP snooping binding table — enable DAI first and every DHCP-learned host's ARP fails the check, breaking connectivity for exactly the users you were protecting. This is the subtlest dependency in the whole order. PortFast/BPDU Guard/Root Guard are independent of snooping, but belong to this same "protect the switching fabric" step, after Step 7 fixed port roles.
@@ -710,17 +718,17 @@ interface gi0/1
 ## Step 9 — Disable unused services and quarantine unused interfaces
 
 ```
-no ip http server
-no ip http secure-server
-no ip domain-lookup
-no service tcp-small-servers
-no service udp-small-servers
-no service config
-! selectively: no cdp enable on untrusted-facing interfaces
-interface fa0/24
- shutdown
- switchport access vlan 999
- description ### UNUSED ###
+R1(config)# no ip http server
+R1(config)# no ip http secure-server
+R1(config)# no ip domain-lookup
+R1(config)# no service tcp-small-servers
+R1(config)# no service udp-small-servers
+R1(config)# no service config
+! selectively: no cdp enable on untrusted-facing interfaces (at Switch(config-if)#)
+Switch(config)# interface fa0/24
+Switch(config-if)#  shutdown
+Switch(config-if)#  switchport access vlan 999
+Switch(config-if)#  description ### UNUSED ###
 ```
 
 **Why this late:** service and interface shutdowns are safe at any point, but they are pure attack-surface reduction — do them once the device is otherwise correctly configured, so you never hunt a self-inflicted outage ("did I break DNS resolution? did I kill the UI I was using?"). Doing hardening disables last means every troubleshooting step so far used fully functional services.
@@ -728,14 +736,14 @@ interface fa0/24
 ## Step 10 — Set time correctly, authenticate NTP, then send logs to syslog
 
 ```
-ntp authenticate
-ntp authentication-key 1 md5 NtpSh@redKey
-ntp trusted-key 1
-ntp server 10.0.0.50 key 1
+R1(config)# ntp authenticate
+R1(config)# ntp authentication-key 1 md5 NtpSh@redKey
+R1(config)# ntp trusted-key 1
+R1(config)# ntp server 10.0.0.50 key 1
 !
-logging host 10.0.0.60
-logging trap informational
-service timestamps log datetime msec localtime
+R1(config)# logging host 10.0.0.60
+R1(config)# logging trap informational
+R1(config)# service timestamps log datetime msec localtime
 ```
 
 **Why last — and why it must precede any incident review:** timestamps must be sane *before* the logs that cite them are generated; that is why NTP precedes syslog, never the reverse. Accounting, port-security traps, and login records only become useful evidence at this point — the same discipline the Metasploit guide attaches to `loot` and notes.
@@ -743,14 +751,14 @@ service timestamps log datetime msec localtime
 ## Step 11 — Verify everything, then save
 
 ```
-show running-config
-show ip ssh
-show ssh
-show port-security
-show ip dhcp snooping binding
-show ntp associations
-show clock
-copy running-config startup-config
+R1# show running-config
+R1# show ip ssh
+R1# show ssh
+R1# show port-security
+R1# show ip dhcp snooping binding
+R1# show ntp associations
+R1# show clock
+R1# copy running-config startup-config
 ```
 
 **Why save is last and single:** saving mid-way snapshots a half-configured device — rebooting into it reproduces exactly the dependency breaks above (vty without keys, AAA without users). Save once, at the verified end. Day 4's `show running-config` habit is exactly this step; the only addition is verifying the *security* state, not just the config text.
@@ -815,88 +823,89 @@ Rule of thumb: Packet Tracer is your syntax and topology rehearsal bench; anythi
 
 ```
 -- Identity & modes --
-hostname R1
-ip domain-name lab.local
-enable
-configure terminal
+R1(config)# hostname R1                              ! → R1(config)#
+R1(config)# ip domain-name lab.local                ! → R1(config)#
+R1> enable                                           ! → R1>  (enters R1#)
+R1# configure terminal                               ! → R1#  (enters R1(config)#)
 
 -- Passwords & AAA --
-enable secret <pass>
-no enable password
-username <user> privilege <0-15> secret <pass>
-service password-encryption
-aaa new-model
-aaa authentication login default local
-aaa authorization exec default local
-aaa accounting exec default start-stop local
+R1(config)# enable secret <pass>                    ! → R1(config)#
+R1(config)# no enable password                      ! → R1(config)#
+R1(config)# username <user> privilege <0-15> secret <pass>  ! → R1(config)#
+R1(config)# service password-encryption             ! → R1(config)#
+R1(config)# aaa new-model                           ! → R1(config)#
+R1(config)# aaa authentication login default local  ! → R1(config)#
+R1(config)# aaa authorization exec default local    ! → R1(config)#
+R1(config)# aaa accounting exec default start-stop local  ! → R1(config)#
 
 -- Privilege / RBAC --
-privilege exec level 5 show ip interface brief
-enable secret level 5 <pass>
-parser view <name>
- secret <pass>
- commands exec include <cmd>
+R1(config)# privilege exec level 5 show ip interface brief  ! → R1(config)#
+R1(config)# enable secret level 5 <pass>            ! → R1(config)#
+R1(config)# parser view <name>                      ! → R1(config)# (enters view sub-mode)
+!  secret <pass>                                    ! → parser-view sub-mode
+!  commands exec include <cmd>                      ! → parser-view sub-mode
 
 -- SSH & vty --
-crypto key generate rsa modulus 2048
-ip ssh version 2
-line vty 0 4
- transport input ssh
- login local
- access-class <ACL> in
- exec-timeout 5 0
-ip access-list standard <name>
- permit host <mgmt-ip>
+R1(config)# crypto key generate rsa modulus 2048    ! → R1(config)#
+R1(config)# ip ssh version 2                        ! → R1(config)#
+R1(config)# line vty 0 4                            ! → R1(config)# (enters R1(config-line)#)
+R1(config-line)#  transport input ssh               ! → R1(config-line)#
+R1(config-line)#  login local                       ! → R1(config-line)#
+R1(config-line)#  access-class <ACL> in             ! → R1(config-line)#
+R1(config-line)#  exec-timeout 5 0                  ! → R1(config-line)#
+R1(config)# ip access-list standard <name>          ! → R1(config)# (enters ACL sub-mode)
+!  permit host <mgmt-ip>                            ! → named-ACL sub-mode
 
 -- Port security --
-interface fa0/1
- switchport mode access
- switchport port-security
- switchport port-security maximum <n>
- switchport port-security mac-address sticky
- switchport port-security violation shutdown
-show port-security
-show port-security interface fa0/1
-errdisable recovery cause psecure-violation
-errdisable recovery interval 300
+Switch(config)# interface fa0/1                     ! → Switch(config)# (enters Switch(config-if)#)
+Switch(config-if)#  switchport mode access          ! → Switch(config-if)#
+Switch(config-if)#  switchport port-security        ! → Switch(config-if)#
+Switch(config-if)#  switchport port-security maximum <n>  ! → Switch(config-if)#
+Switch(config-if)#  switchport port-security mac-address sticky  ! → Switch(config-if)#
+Switch(config-if)#  switchport port-security violation shutdown  ! → Switch(config-if)#
+Switch# show port-security                          ! → Switch#
+Switch# show port-security interface fa0/1          ! → Switch#
+Switch(config)# errdisable recovery cause psecure-violation  ! → Switch(config)#
+Switch(config)# errdisable recovery interval 300    ! → Switch(config)#
 
 -- Service / interface hardening --
-no ip http server
-no ip http secure-server
-no ip domain-lookup
-no service tcp-small-servers
-no service udp-small-servers
-no service config
-no cdp run / interface: no cdp enable
+R1(config)# no ip http server                       ! → R1(config)#
+R1(config)# no ip http secure-server                ! → R1(config)#
+R1(config)# no ip domain-lookup                     ! → R1(config)#
+R1(config)# no service tcp-small-servers            ! → R1(config)#
+R1(config)# no service udp-small-servers            ! → R1(config)#
+R1(config)# no service config                       ! → R1(config)#
+R1(config)# no cdp run                              ! → R1(config)# (global)
+Switch(config-if)#  no cdp enable                   ! → Switch(config-if)# (per interface)
 
 -- NTP & syslog --
-ntp authenticate
-ntp authentication-key 1 md5 <key>
-ntp trusted-key 1
-ntp server <ip> key 1
-logging host <ip>
-logging trap informational
-service timestamps log datetime msec localtime
-show ntp associations
+R1(config)# ntp authenticate                        ! → R1(config)#
+R1(config)# ntp authentication-key 1 md5 <key>     ! → R1(config)#
+R1(config)# ntp trusted-key 1                       ! → R1(config)#
+R1(config)# ntp server <ip> key 1                   ! → R1(config)#
+R1(config)# logging host <ip>                       ! → R1(config)#
+R1(config)# logging trap informational              ! → R1(config)#
+R1(config)# service timestamps log datetime msec localtime  ! → R1(config)#
+R1# show ntp associations                           ! → R1#
 
 -- Layer 2 protections --
-ip dhcp snooping
-ip dhcp snooping vlan <vlan>
-interface fa0/1: ip dhcp snooping trust
-ip arp inspection vlan <vlan>
-interface gi0/1: ip arp inspection trust
-spanning-tree portfast
-spanning-tree bpduguard enable
-spanning-tree guard root
-storm-control broadcast level 40.00
-show ip dhcp snooping binding
+Switch(config)# ip dhcp snooping                    ! → Switch(config)#
+Switch(config)# ip dhcp snooping vlan <vlan>        ! → Switch(config)#
+Switch(config-if)#  ip dhcp snooping trust          ! → Switch(config-if)# (server/uplink port)
+Switch(config)# ip arp inspection vlan <vlan>       ! → Switch(config)#
+Switch(config-if)#  ip arp inspection trust         ! → Switch(config-if)# (server/uplink port)
+Switch(config-if)#  spanning-tree portfast          ! → Switch(config-if)#
+Switch(config-if)#  spanning-tree bpduguard enable  ! → Switch(config-if)#
+Switch(config-if)#  spanning-tree guard root        ! → Switch(config-if)#
+Switch(config-if)#  storm-control broadcast level 40.00  ! → Switch(config-if)#
+Switch# show ip dhcp snooping binding               ! → Switch#
 
 -- Verify & persist --
-show running-config
-show ip ssh
-show ssh
-show ip interface brief
-copy running-config startup-config
+R1# show running-config                             ! → R1#
+R1# show ip ssh                                     ! → R1#
+R1# show ssh                                        ! → R1#
+R1# show ip interface brief                         ! → R1#
+R1# copy running-config startup-config              ! → R1#
 ```
 
 ---
