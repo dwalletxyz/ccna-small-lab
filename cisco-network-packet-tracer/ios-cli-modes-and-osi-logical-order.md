@@ -12,15 +12,13 @@ Before typing a command, always ask yourself:
 2. Is this command valid in that mode?
 3. Does the command require additional arguments?
 
-This file is the renamed and completed version of the old `more.md` scratch file: it keeps everything that file held (the sub-mode table, the navigation table, the mode-practice walkthrough), folds in the full logic from `3-level.md`, and adds the piece that was missing — a complete **Logical Order** section that walks the 7 OSI layers bottom-up, with the commands that prove each layer working, so you can catch up end to end.
+This file is the renamed and completed version of the old `more.md` scratch file: it keeps everything that file held (the sub-mode table, the navigation table, the mode-practice walkthrough), folds in the full logic from the former `3-level.md` note (now retired — everything it held lives in Part 1), and adds the piece that was missing — a complete **Logical Order** section that walks the 7 OSI layers bottom-up, with the commands that prove each layer working, so you can catch up end to end.
 
 ## Where This File Sits in Your Study Path
 
 ```
 How this file aligns with your other notes
 ──────────────────────────────────────────
-3-level.md                        → the three prompts and the three pre-flight questions;
-                                    this file is the full, ordered expansion of that note
 basic-device-secutiy-day4.md      → the first five security commands you ran in config mode
 advanced_basic_device_security.md → the deep hardening guide that follows Day 4
 resources/osi-layer.md            → what CCNA expects per layer (coverage table);
@@ -178,8 +176,8 @@ R1(config)# inte<Tab>  ! completes a unique prefix; ambiguity means you must typ
 The three questions are a checklist that maps exactly onto how IOS parses your input:
 
 1. **What mode am I currently in?** — Read the prompt. This determines the *set* of valid commands.
-2. **Is this command valid in this mode?** — IOS has no global "do anything" syntax (aside from `do` for running `show` from config mode). If you want `interface fa0/1`, you must already be in `(config)#`. If you want `show ip interface brief`, you must be in `#` or `>` — or prefix it with `do` inside config mode.
-3. **Does the command require additional arguments?** — Commands are verb + object + parameters: `ip address <ip> <mask>` needs both, `interface` needs a name, `switchport port-security maximum` needs a number. IOS never guesses.
+2. **Is this command valid in this mode?** — IOS has no global "do anything" syntax (aside from `do` for running `show` from config mode). If you want `interface fa0/1`, you must already be in `(config)#`. If you want `show ip interface brief`, you must be in `#` or `>` — or prefix it with `do` inside config mode. Checking validity *before* typing prevents you from configuring the right thing in the wrong place, which is the most common lab mistake.
+3. **Does the command require additional arguments?** — Commands are verb + object + parameters: `ip address <ip> <mask>` needs both, `interface` needs a name, `switchport port-security maximum` needs a number. Missing arguments produce `% Incomplete command` and the line is discarded — IOS never guesses.
 
 Each failure mode has its own error message, and reading them precisely is faster than retyping blindly:
 
@@ -500,7 +498,7 @@ Discipline that makes the table work: never troubleshoot a higher layer while a 
 You already own the pieces; this is the order to (re)walk them:
 
 ```
-Step 1  3-level.md + Part 1 of this file
+Step 1  Part 1 of this file
         Learn the three prompts, the navigation commands, and the three questions until
         reading a prompt is automatic. Everything else you do in IOS happens inside this ladder.
 
@@ -580,7 +578,7 @@ show ntp associations / show clock ! L7
 
 ## Golden Rules for This File
 
-> **Read the prompt before typing the command.** The prompt states your authority; the mode determines which commands exist; every command needs its full arguments. Check all three — that is the whole of `3-level.md` in one habit.
+> **Read the prompt before typing the command.** The prompt states your authority; the mode determines which commands exist; every command needs its full arguments. Check all three — that is the whole mode lesson in one habit.
 
 > **Learn the layers in the order data depends on them.** Bits before frames, frames before packets, packets before segments, segments before sessions and services — bottom-up study mirrors encapsulation itself, so each layer you learn sits on a layer you have already proven.
 
