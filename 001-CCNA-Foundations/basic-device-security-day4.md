@@ -1,4 +1,4 @@
-# Basic Device Security — Day 4
+# Basic Device Security — Day 4 (expanded)
 
 > **Series:** Cisco Packet Tracer Lab Series — Day 4 of the sequential study path
 >

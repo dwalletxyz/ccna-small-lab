@@ -1503,7 +1503,7 @@ top-level-security.md               Network policy: ACLs, NAT/PAT, VPN, control-
 4. **NAT inside/outside designation on interfaces must come before the translation rule.**
 5. **GRE tunnel `line protocol is up` requires physical reachability to the destination IP.**
 6. **IPsec Phase 1 (ISAKMP) negotiates before Phase 2 (IPsec)** — if Phase 1 fails, Phase 2 never runs.
-7. **login block-for goes on after SSH is working** — misconfiguring it before SSH is proven will lock you out.
+7. **login block-for goes on after SSH is working** — misconfiguring it before SSH is proven will lock you out.43
 8. **IP Source Guard requires DHCP snooping binding table entries to already exist.**
 9. **WPA2 Enterprise requires a RADIUS server** — it cannot operate with just the AP.
 10. **CAPWAP uses UDP, not TCP** — this is a favorite exam distractor.
